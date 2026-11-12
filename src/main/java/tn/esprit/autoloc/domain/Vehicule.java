@@ -1,5 +1,6 @@
 package tn.esprit.autoloc.domain;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
 import java.io.Serializable;
@@ -43,6 +44,7 @@ public class Vehicule implements Serializable {
      * mappedBy = "vehicule" correspond au champ dans Reservation.
      * FetchType.LAZY : les reservations ne sont chargées que si on y accède.
      */
+    @JsonIgnore
     @OneToMany(mappedBy = "vehicule", fetch = FetchType.LAZY)
     @Builder.Default
     private List<Reservation> reservations = new ArrayList<>();
@@ -53,6 +55,7 @@ public class Vehicule implements Serializable {
      * CascadeType.PERSIST : persister un Vehicule persiste ses Maintenances.
      * FetchType.LAZY : les maintenances ne sont chargées que si on y accède.
      */
+    @JsonIgnore
     @OneToMany(
         mappedBy = "vehicule",
         fetch = FetchType.LAZY,
@@ -68,6 +71,7 @@ public class Vehicule implements Serializable {
      * FetchType.LAZY : les équipements ne sont chargés que si on y accède.
      * Pas de cascade : les équipements sont partagés et ne suivent pas le cycle de vie du vehicule.
      */
+    @JsonIgnore
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
         name = "vehicule_equipement",

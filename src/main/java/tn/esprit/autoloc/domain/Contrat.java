@@ -1,5 +1,6 @@
 package tn.esprit.autoloc.domain;
 
+import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
 import lombok.*;
 import java.io.Serializable;
@@ -31,6 +32,7 @@ public class Contrat implements Serializable {
      * orphanRemoval = true : retirer un Paiement de la liste supprime-le de la BDD.
      * FetchType.LAZY : les paiements ne sont chargés que si on y accède.
      */
+    @JsonManagedReference("contrat-paiements")
     @OneToMany(
         mappedBy = "contrat",
         cascade = CascadeType.ALL,

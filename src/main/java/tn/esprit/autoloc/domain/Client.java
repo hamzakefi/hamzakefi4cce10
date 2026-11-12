@@ -1,5 +1,6 @@
 package tn.esprit.autoloc.domain;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
 import java.io.Serializable;
@@ -30,6 +31,7 @@ public class Client implements Serializable {
      * Pas de CascadeType.REMOVE : les reservations ne sont pas supprimées avec le client.
      * FetchType.LAZY : les reservations ne sont chargées que si on y accède.
      */
+    @JsonIgnore
     @OneToMany(
         mappedBy = "client",
         fetch = FetchType.LAZY,

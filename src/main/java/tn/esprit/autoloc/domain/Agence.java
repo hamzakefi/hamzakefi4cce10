@@ -1,5 +1,6 @@
 package tn.esprit.autoloc.domain;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
 import java.io.Serializable;
@@ -28,6 +29,7 @@ public class Agence implements Serializable {
      * FetchType.LAZY : les vehicules ne sont chargés que si on y accède.
      * Pas de cascade : un vehicule peut survivre à la suppression d'une agence.
      */
+    @JsonIgnore
     @OneToMany(mappedBy = "agence", fetch = FetchType.LAZY)
     @Builder.Default
     private List<Vehicule> vehicules = new ArrayList<>();
@@ -38,6 +40,7 @@ public class Agence implements Serializable {
      * FetchType.LAZY : les employes ne sont chargés que si on y accède.
      * Pas de cascade : pas de suppression automatique des employés.
      */
+    @JsonIgnore
     @OneToMany(mappedBy = "agence", fetch = FetchType.LAZY)
     @Builder.Default
     private List<Employe> employes = new ArrayList<>();

@@ -1,5 +1,6 @@
 package tn.esprit.autoloc.domain;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
 import java.io.Serializable;
@@ -26,6 +27,7 @@ public class Equipement implements Serializable {
      * FetchType.LAZY : les vehicules ne sont chargés que si on y accède.
      * Pas de cascade : un Equipement est partagé entre plusieurs Vehicules.
      */
+    @JsonIgnore
     @ManyToMany(mappedBy = "equipements", fetch = FetchType.LAZY)
     @Builder.Default
     private Set<Vehicule> vehicules = new HashSet<>();
