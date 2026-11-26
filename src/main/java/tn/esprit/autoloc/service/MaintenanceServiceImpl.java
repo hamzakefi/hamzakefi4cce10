@@ -1,72 +1,80 @@
 package tn.esprit.autoloc.service;
 
+import tn.esprit.autoloc.domain.Maintenance;
+import tn.esprit.autoloc.domain.Vehicule;
+import tn.esprit.autoloc.exception.ResourceNotFoundException;
+import tn.esprit.autoloc.repository.IMaintenanceRepository;
+import tn.esprit.autoloc.repository.IVehiculeRepository;
+import tn.esprit.autoloc.web.dto.MaintenanceDto;
+import tn.esprit.autoloc.web.mapper.DtoMapper;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import tn.esprit.autoloc.domain.Maintenance;
-import tn.esprit.autoloc.exception.ResourceNotFoundException;
-import tn.esprit.autoloc.repository.MaintenanceRepository;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
-
-// Note : l'entité Maintenance ne possède pas de champ cout dans le modèle JPA actuel.
 @Service
 @RequiredArgsConstructor
 public class MaintenanceServiceImpl implements IMaintenanceService {
 
-    private final MaintenanceRepository maintenanceRepository;
+    private final IMaintenanceRepository maintenanceRepository;
+    private final IVehiculeRepository vehiculeRepository;
 
     @Override
-    public Maintenance create(Maintenance maintenance) {
-        if (maintenance.getIdMaintenance() != null) {
-            throw new IllegalArgumentException(
-                "Une nouvelle maintenance ne doit pas avoir d'identifiant"
-            );
+    @Transactional
+    public MaintenanceDto add(MaintenanceDto dto) {
+        if (dto.getVehiculeId() == null) {
+            throw new IllegalArgumentException("vehiculeId est obligatoire");
         }
-        validerDates(maintenance);
-        return maintenanceRepository.save(maintenance);
+        Maintenance maintenance = new Maintenance();
+        DtoMapper.copyFields(dto, maintenance);
+        maintenance.setVehicule(findVehicule(dto.getVehiculeId()));
+        return DtoMapper.toDto(maintenanceRepository.save(maintenance));
     }
 
     @Override
-    public Maintenance findById(Long id) {
-        return maintenanceRepository.findById(id)
-            .orElseThrow(() -> new ResourceNotFoundException("Maintenance", id));
+    @Transactional(readOnly = true)
+    public List<MaintenanceDto> getAll() {
+        return maintenanceRepository.findAll().stream()
+                .map(DtoMapper::toDto)
+                .toList();
     }
 
     @Override
-    public List<Maintenance> findAll() {
-        return maintenanceRepository.findAll();
+    @Transactional(readOnly = true)
+    public MaintenanceDto getById(Long id) {
+        return DtoMapper.toDto(findMaintenance(id));
     }
 
     @Override
-    public Maintenance update(Long id, Maintenance maintenance) {
-        Maintenance existant = findById(id);
-
-        validerDates(maintenance);
-
-        existant.setDateDebut(maintenance.getDateDebut());
-        existant.setDateFin(maintenance.getDateFin());
-        existant.setDescription(maintenance.getDescription());
-        existant.setVehicule(maintenance.getVehicule());
-
-        return maintenanceRepository.save(existant);
+    @Transactional
+    public MaintenanceDto update(MaintenanceDto dto) {
+        if (dto.getIdMaintenance() == null) {
+            throw new IllegalArgumentException("idMaintenance est obligatoire pour la mise Ã  jour");
+        }
+        Maintenance existing = findMaintenance(dto.getIdMaintenance());
+        DtoMapper.copyFields(dto, existing);
+        if (dto.getVehiculeId() != null) {
+            existing.setVehicule(findVehicule(dto.getVehiculeId()));
+        }
+        return DtoMapper.toDto(maintenanceRepository.save(existing));
     }
 
     @Override
-    public void deleteById(Long id) {
+    @Transactional
+    public void delete(Long id) {
         if (!maintenanceRepository.existsById(id)) {
             throw new ResourceNotFoundException("Maintenance", id);
         }
         maintenanceRepository.deleteById(id);
     }
 
-    /** Refuse une dateFin antérieure ou égale à dateDebut si les deux sont renseignées. */
-    private void validerDates(Maintenance maintenance) {
-        if (maintenance.getDateDebut() != null
-                && maintenance.getDateFin() != null
-                && !maintenance.getDateFin().isAfter(maintenance.getDateDebut())) {
-            throw new IllegalArgumentException(
-                "La date de fin de maintenance doit être postérieure à la date de début"
-            );
-        }
+    private Maintenance findMaintenance(Long id) {
+        return maintenanceRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Maintenance", id));
+    }
+
+    private Vehicule findVehicule(Long id) {
+        return vehiculeRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Vehicule", id));
     }
 }

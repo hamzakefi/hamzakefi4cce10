@@ -1,57 +1,46 @@
 package tn.esprit.autoloc.domain;
 
-import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
-import lombok.*;
-import java.io.Serializable;
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.Setter;
 
 @Entity
 @Getter
 @Setter
-@NoArgsConstructor
-@AllArgsConstructor
-@Builder
-public class Contrat implements Serializable {
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+public class Contrat {
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long idContrat;
-
     private LocalDate dateSignature;
     private BigDecimal montantTotal;
-    private Boolean valide;
+    private boolean valide;
 
-    /**
-     * Côté INVERSE de la relation Contrat <-> Paiement (bidirectionnelle).
-     * mappedBy = "contrat" correspond exactement au champ dans Paiement.
-     * CascadeType.ALL : sauvegarder/modifier/supprimer le Contrat propage vers Paiement.
-     * orphanRemoval = true : retirer un Paiement de la liste supprime-le de la BDD.
-     * FetchType.LAZY : les paiements ne sont chargés que si on y accède.
-     */
-    @JsonManagedReference("contrat-paiements")
-    @OneToMany(
-        mappedBy = "contrat",
-        cascade = CascadeType.ALL,
-        orphanRemoval = true,
-        fetch = FetchType.LAZY
-    )
-    @Builder.Default
-    private List<Paiement> paiements = new ArrayList<>();
+    @OneToOne(optional = false)
+    @JoinColumn(name = "reservation_id", unique = true)
+    private Reservation reservation;
+    @Setter(AccessLevel.NONE)
+    @OneToMany(mappedBy = "contrat", cascade = CascadeType.ALL, orphanRemoval = true)
+    private Set<Paiement> paiements = new HashSet<>();
 
-    // -------------------------------------------------------
-    // Méthodes helper pour maintenir la cohérence des deux côtés
-    // -------------------------------------------------------
-    public void addPaiement(Paiement paiement) {
-        paiements.add(paiement);
-        paiement.setContrat(this);
+    public Contrat() {}
+
+    public void addPaiement(Paiement p) { paiements.add(p); p.setContrat(this); }
+    public void removePaiement(Paiement p) { paiements.remove(p); p.setContrat(null); }
+
+    public void setPaiements(Set<Paiement> paiements) {
+        this.paiements.clear();
+        if (paiements != null) {
+            for (Paiement paiement : paiements) {
+                addPaiement(paiement);
+            }
+        }
     }
-
-    public void removePaiement(Paiement paiement) {
-        paiements.remove(paiement);
-        paiement.setContrat(null);
+    public void setReservation(Reservation reservation) {
+        this.reservation = reservation;
+        if (reservation != null) reservation.setContrat(this);
     }
 }

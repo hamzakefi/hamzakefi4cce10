@@ -1,73 +1,77 @@
 package tn.esprit.autoloc.service;
 
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
+import tn.esprit.autoloc.domain.Agence;
 import tn.esprit.autoloc.domain.Employe;
 import tn.esprit.autoloc.exception.ResourceNotFoundException;
-import tn.esprit.autoloc.repository.EmployeRepository;
-
+import tn.esprit.autoloc.repository.IAgenceRepository;
+import tn.esprit.autoloc.repository.IEmployeRepository;
+import tn.esprit.autoloc.web.dto.EmployeDto;
+import tn.esprit.autoloc.web.mapper.DtoMapper;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
 public class EmployeServiceImpl implements IEmployeService {
 
-    private final EmployeRepository employeRepository;
+    private final IEmployeRepository employeRepository;
+    private final IAgenceRepository agenceRepository;
 
     @Override
-    public Employe create(Employe employe) {
-        if (employe.getIdEmploye() != null) {
-            throw new IllegalArgumentException(
-                "Un nouvel employé ne doit pas avoir d'identifiant"
-            );
+    @Transactional
+    public EmployeDto add(EmployeDto dto) {
+        Employe employe = new Employe();
+        DtoMapper.copyFields(dto, employe);
+        if (dto.getAgenceId() != null) {
+            employe.setAgence(findAgence(dto.getAgenceId()));
         }
-        if (employe.getNom() == null || employe.getNom().isBlank()) {
-            throw new IllegalArgumentException(
-                "Le nom de l'employé est obligatoire"
-            );
-        }
-        if (employe.getPrenom() == null || employe.getPrenom().isBlank()) {
-            throw new IllegalArgumentException(
-                "Le prénom de l'employé est obligatoire"
-            );
-        }
-        return employeRepository.save(employe);
+        return DtoMapper.toDto(employeRepository.save(employe));
     }
 
     @Override
-    public Employe findById(Long id) {
-        return employeRepository.findById(id)
-            .orElseThrow(() -> new ResourceNotFoundException("Employe", id));
+    @Transactional(readOnly = true)
+    public List<EmployeDto> getAll() {
+        return employeRepository.findAll().stream()
+                .map(DtoMapper::toDto)
+                .toList();
     }
 
     @Override
-    public List<Employe> findAll() {
-        return employeRepository.findAll();
+    @Transactional(readOnly = true)
+    public EmployeDto getById(Long id) {
+        return DtoMapper.toDto(findEmploye(id));
     }
 
     @Override
-    public Employe update(Long id, Employe employe) {
-        Employe existant = findById(id);
-
-        if (employe.getNom() == null || employe.getNom().isBlank()) {
-            throw new IllegalArgumentException(
-                "Le nom de l'employé est obligatoire"
-            );
+    @Transactional
+    public EmployeDto update(EmployeDto dto) {
+        if (dto.getIdEmploye() == null) {
+            throw new IllegalArgumentException("idEmploye est obligatoire pour la mise Ã  jour");
         }
-
-        existant.setNom(employe.getNom());
-        existant.setPrenom(employe.getPrenom());
-        existant.setRole(employe.getRole());
-        existant.setAgence(employe.getAgence());
-
-        return employeRepository.save(existant);
+        Employe existing = findEmploye(dto.getIdEmploye());
+        DtoMapper.copyFields(dto, existing);
+        existing.setAgence(dto.getAgenceId() != null ? findAgence(dto.getAgenceId()) : null);
+        return DtoMapper.toDto(employeRepository.save(existing));
     }
 
     @Override
-    public void deleteById(Long id) {
+    @Transactional
+    public void delete(Long id) {
         if (!employeRepository.existsById(id)) {
             throw new ResourceNotFoundException("Employe", id);
         }
         employeRepository.deleteById(id);
+    }
+
+    private Employe findEmploye(Long id) {
+        return employeRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Employe", id));
+    }
+
+    private Agence findAgence(Long id) {
+        return agenceRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Agence", id));
     }
 }

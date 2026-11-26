@@ -1,16 +1,12 @@
 package tn.esprit.autoloc.service;
 
-import tn.esprit.autoloc.domain.Paiement;
-
+import tn.esprit.autoloc.web.dto.PaiementDto;
 import java.util.List;
 
-/**
- * Service Paiement en lecture seule.
- * Les opérations d'écriture passent par ContratServiceImpl (CascadeType.ALL).
- */
 public interface IPaiementService {
-
-    Paiement findById(Long id);
-
-    List<Paiement> findAll();
+    PaiementDto add(PaiementDto paiement);
+    List<PaiementDto> getAll();
+    PaiementDto getById(Long id);
+    PaiementDto update(PaiementDto paiement);
+    void delete(Long id);
 }

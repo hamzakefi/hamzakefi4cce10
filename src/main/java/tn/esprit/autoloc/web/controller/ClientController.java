@@ -1,77 +1,57 @@
 package tn.esprit.autoloc.web.controller;
 
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
-import io.swagger.v3.oas.annotations.tags.Tag;
+import tn.esprit.autoloc.service.IClientService;
+import tn.esprit.autoloc.web.dto.ClientDto;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-import tn.esprit.autoloc.domain.Client;
-import tn.esprit.autoloc.service.IClientService;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
-
-@Tag(name = "Clients", description = "Gestion des clients de l'agence")
 @RestController
-@RequiredArgsConstructor
 @RequestMapping("/api/clients")
+@RequiredArgsConstructor
 public class ClientController {
 
     private final IClientService clientService;
 
-    @Operation(summary = "Lister tous les clients")
-    @ApiResponse(responseCode = "200", description = "Liste des clients retournée avec succès")
-    @GetMapping
-    public ResponseEntity<List<Client>> getAll() {
-        return ResponseEntity.ok(clientService.findAll());
-    }
-
-    @Operation(summary = "Consulter un client par identifiant")
-    @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Client trouvé"),
-        @ApiResponse(responseCode = "404", description = "Client introuvable")
-    })
-    @GetMapping("/{id}")
-    public ResponseEntity<Client> getById(
-            @Parameter(description = "Identifiant du client") @PathVariable Long id) {
-        return ResponseEntity.ok(clientService.findById(id));
-    }
-
-    @Operation(summary = "Créer un nouveau client")
-    @ApiResponses({
-        @ApiResponse(responseCode = "201", description = "Client créé avec succès"),
-        @ApiResponse(responseCode = "400", description = "Données invalides (identifiant fourni ou champ obligatoire manquant)")
-    })
     @PostMapping
-    public ResponseEntity<Client> create(@RequestBody Client client) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(clientService.create(client));
+    @ResponseStatus(HttpStatus.CREATED)
+    public ClientDto add(@RequestBody ClientDto client) {
+        return clientService.add(client);
     }
 
-    @Operation(summary = "Modifier un client existant")
-    @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Client mis à jour avec succès"),
-        @ApiResponse(responseCode = "400", description = "Données invalides"),
-        @ApiResponse(responseCode = "404", description = "Client introuvable")
-    })
+    @GetMapping
+    public List<ClientDto> getAll() {
+        return clientService.getAll();
+    }
+
+    @GetMapping("/{id}")
+    public ClientDto getById(@PathVariable Long id) {
+        return clientService.getById(id);
+    }
+
+    @PutMapping
+    public ClientDto update(@RequestBody ClientDto client) {
+        return clientService.update(client);
+    }
+
     @PutMapping("/{id}")
-    public ResponseEntity<Client> update(
-            @Parameter(description = "Identifiant du client") @PathVariable Long id,
-            @RequestBody Client client) {
-        return ResponseEntity.ok(clientService.update(id, client));
+    public ClientDto updateById(@PathVariable Long id, @RequestBody ClientDto client) {
+        client.setIdClient(id);
+        return clientService.update(client);
     }
 
-    @Operation(summary = "Supprimer un client par identifiant")
-    @ApiResponses({
-        @ApiResponse(responseCode = "204", description = "Client supprimé avec succès"),
-        @ApiResponse(responseCode = "404", description = "Client introuvable")
-    })
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(
-            @Parameter(description = "Identifiant du client") @PathVariable Long id) {
-        clientService.deleteById(id);
-        return ResponseEntity.noContent().build();
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable Long id) {
+        clientService.delete(id);
     }
 }

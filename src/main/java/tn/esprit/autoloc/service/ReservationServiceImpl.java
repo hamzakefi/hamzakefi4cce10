@@ -1,73 +1,95 @@
 package tn.esprit.autoloc.service;
 
+import tn.esprit.autoloc.domain.Client;
+import tn.esprit.autoloc.domain.Reservation;
+import tn.esprit.autoloc.domain.Vehicule;
+import tn.esprit.autoloc.exception.ResourceNotFoundException;
+import tn.esprit.autoloc.repository.IClientRepository;
+import tn.esprit.autoloc.repository.IReservationRepository;
+import tn.esprit.autoloc.repository.IVehiculeRepository;
+import tn.esprit.autoloc.web.dto.ReservationDto;
+import tn.esprit.autoloc.web.mapper.DtoMapper;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import tn.esprit.autoloc.domain.Reservation;
-import tn.esprit.autoloc.exception.ResourceNotFoundException;
-import tn.esprit.autoloc.repository.ReservationRepository;
-
-import java.util.List;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
 public class ReservationServiceImpl implements IReservationService {
 
-    private final ReservationRepository reservationRepository;
+    private final IReservationRepository reservationRepository;
+    private final IVehiculeRepository vehiculeRepository;
+    private final IClientRepository clientRepository;
 
     @Override
-    public Reservation create(Reservation reservation) {
-        if (reservation.getIdReservation() != null) {
-            throw new IllegalArgumentException(
-                "Une nouvelle réservation ne doit pas avoir d'identifiant"
-            );
+    @Transactional
+    public ReservationDto add(ReservationDto dto) {
+        if (dto.getVehiculeId() == null) {
+            throw new IllegalArgumentException("vehiculeId est obligatoire");
         }
-        validerDates(reservation);
-        return reservationRepository.save(reservation);
+        if (dto.getClientId() == null) {
+            throw new IllegalArgumentException("clientId est obligatoire");
+        }
+        Reservation reservation = new Reservation();
+        DtoMapper.copyFields(dto, reservation);
+        reservation.setVehicule(findVehicule(dto.getVehiculeId()));
+        reservation.setClient(findClient(dto.getClientId()));
+        return DtoMapper.toDto(reservationRepository.save(reservation));
     }
 
     @Override
-    public Reservation findById(Long id) {
-        return reservationRepository.findById(id)
-            .orElseThrow(() -> new ResourceNotFoundException("Reservation", id));
+    @Transactional(readOnly = true)
+    public List<ReservationDto> getAll() {
+        return reservationRepository.findAll().stream()
+                .map(DtoMapper::toDto)
+                .toList();
     }
 
     @Override
-    public List<Reservation> findAll() {
-        return reservationRepository.findAll();
+    @Transactional(readOnly = true)
+    public ReservationDto getById(Long id) {
+        return DtoMapper.toDto(findReservation(id));
     }
 
     @Override
-    public Reservation update(Long id, Reservation reservation) {
-        Reservation existant = findById(id);
-
-        validerDates(reservation);
-
-        existant.setDateDebut(reservation.getDateDebut());
-        existant.setDateFin(reservation.getDateFin());
-        existant.setStatut(reservation.getStatut());
-        existant.setClient(reservation.getClient());
-        existant.setVehicule(reservation.getVehicule());
-        existant.setContrat(reservation.getContrat());
-
-        return reservationRepository.save(existant);
+    @Transactional
+    public ReservationDto update(ReservationDto dto) {
+        if (dto.getIdReservation() == null) {
+            throw new IllegalArgumentException("idReservation est obligatoire pour la mise Ã  jour");
+        }
+        Reservation existing = findReservation(dto.getIdReservation());
+        DtoMapper.copyFields(dto, existing);
+        if (dto.getVehiculeId() != null) {
+            existing.setVehicule(findVehicule(dto.getVehiculeId()));
+        }
+        if (dto.getClientId() != null) {
+            existing.setClient(findClient(dto.getClientId()));
+        }
+        return DtoMapper.toDto(reservationRepository.save(existing));
     }
 
     @Override
-    public void deleteById(Long id) {
+    @Transactional
+    public void delete(Long id) {
         if (!reservationRepository.existsById(id)) {
             throw new ResourceNotFoundException("Reservation", id);
         }
         reservationRepository.deleteById(id);
     }
 
-    /** Refuse une dateFin nulle ou antérieure/égale à dateDebut si les deux sont renseignées. */
-    private void validerDates(Reservation reservation) {
-        if (reservation.getDateDebut() != null
-                && reservation.getDateFin() != null
-                && !reservation.getDateFin().isAfter(reservation.getDateDebut())) {
-            throw new IllegalArgumentException(
-                "La date de fin doit être postérieure à la date de début"
-            );
-        }
+    private Reservation findReservation(Long id) {
+        return reservationRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Reservation", id));
+    }
+
+    private Vehicule findVehicule(Long id) {
+        return vehiculeRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Vehicule", id));
+    }
+
+    private Client findClient(Long id) {
+        return clientRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Client", id));
     }
 }

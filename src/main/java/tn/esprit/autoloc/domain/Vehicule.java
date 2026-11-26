@@ -2,82 +2,57 @@ package tn.esprit.autoloc.domain;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
-import lombok.*;
-import java.io.Serializable;
-import java.util.ArrayList;
+import java.math.BigDecimal;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.Setter;
 
 @Entity
 @Getter
 @Setter
-@NoArgsConstructor
-@AllArgsConstructor
-@Builder
-public class Vehicule implements Serializable {
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+public class Vehicule {
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long idVehicule;
-
     private String immatriculation;
     private String marque;
     private String modele;
-    private Double prixLocationJour;
 
     @Enumerated(EnumType.STRING)
-    private StatutVehicule statut; // DISPONIBLE, LOUE, EN_MAINTENANCE
+    private CategorieVehicule categorie;
 
-    /**
-     * Côté PROPRIÉTAIRE de la relation Agence <-> Vehicule.
-     * La FK agence_id est portée par la table vehicule.
-     * FetchType.LAZY : l'Agence n'est chargée que si on y accède.
-     * Pas de cascade : un Vehicule peut survivre à la suppression d'une Agence.
-     */
+    private BigDecimal tarifJournalier;
+
+    @Enumerated(EnumType.STRING)
+    private StatutVehicule statut;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "agence_id")
     private Agence agence;
 
-    /**
-     * Côté INVERSE de la relation Vehicule <-> Reservation.
-     * mappedBy = "vehicule" correspond au champ dans Reservation.
-     * FetchType.LAZY : les reservations ne sont chargées que si on y accède.
-     */
     @JsonIgnore
-    @OneToMany(mappedBy = "vehicule", fetch = FetchType.LAZY)
-    @Builder.Default
-    private List<Reservation> reservations = new ArrayList<>();
+    @Setter(AccessLevel.NONE)
+    @OneToMany(mappedBy = "vehicule", cascade = CascadeType.ALL, orphanRemoval = true)
+    private Set<Maintenance> maintenances = new HashSet<>();
 
-    /**
-     * Côté INVERSE de la relation Vehicule <-> Maintenance.
-     * mappedBy = "vehicule" correspond au champ dans Maintenance.
-     * CascadeType.PERSIST : persister un Vehicule persiste ses Maintenances.
-     * FetchType.LAZY : les maintenances ne sont chargées que si on y accède.
-     */
-    @JsonIgnore
-    @OneToMany(
-        mappedBy = "vehicule",
-        fetch = FetchType.LAZY,
-        cascade = CascadeType.PERSIST
-    )
-    @Builder.Default
-    private List<Maintenance> maintenances = new ArrayList<>();
-
-    /**
-     * Côté PROPRIÉTAIRE de la relation ManyToMany Vehicule <-> Equipement.
-     * Table de jointure : vehicule_equipement.
-     * Set<Equipement> pour éviter les doublons.
-     * FetchType.LAZY : les équipements ne sont chargés que si on y accède.
-     * Pas de cascade : les équipements sont partagés et ne suivent pas le cycle de vie du vehicule.
-     */
-    @JsonIgnore
-    @ManyToMany(fetch = FetchType.LAZY)
-    @JoinTable(
-        name = "vehicule_equipement",
-        joinColumns = @JoinColumn(name = "vehicule_id"),
-        inverseJoinColumns = @JoinColumn(name = "equipement_id")
-    )
-    @Builder.Default
+    @Setter(AccessLevel.NONE)
+    @ManyToMany
+    @JoinTable(name = "vehicule_equipement",
+            joinColumns = @JoinColumn(name = "vehicule_id"),
+            inverseJoinColumns = @JoinColumn(name = "equipement_id"))
     private Set<Equipement> equipements = new HashSet<>();
+
+    @JsonIgnore
+    @Setter(AccessLevel.NONE)
+    @OneToMany(mappedBy = "vehicule")
+    private Set<Reservation> reservations = new HashSet<>();
+
+    public Vehicule() {}
+
+    public void addMaintenance(Maintenance m) { maintenances.add(m); m.setVehicule(this); }
+    public void removeMaintenance(Maintenance m) { maintenances.remove(m); m.setVehicule(null); }
+    public void addEquipement(Equipement e) { equipements.add(e); e.getVehicules().add(this); }
+    public void removeEquipement(Equipement e) { equipements.remove(e); e.getVehicules().remove(this); }
+    public void addReservation(Reservation r) { reservations.add(r); r.setVehicule(this); }
 }

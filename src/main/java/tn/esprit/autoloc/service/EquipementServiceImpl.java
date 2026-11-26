@@ -1,66 +1,65 @@
 package tn.esprit.autoloc.service;
 
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
 import tn.esprit.autoloc.domain.Equipement;
 import tn.esprit.autoloc.exception.ResourceNotFoundException;
-import tn.esprit.autoloc.repository.EquipementRepository;
-
+import tn.esprit.autoloc.repository.IEquipementRepository;
+import tn.esprit.autoloc.web.dto.EquipementDto;
+import tn.esprit.autoloc.web.mapper.DtoMapper;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-// Note : l'entité Equipement ne possède pas de champ quantite dans le modèle JPA actuel.
 @Service
 @RequiredArgsConstructor
 public class EquipementServiceImpl implements IEquipementService {
 
-    private final EquipementRepository equipementRepository;
+    private final IEquipementRepository equipementRepository;
 
     @Override
-    public Equipement create(Equipement equipement) {
-        if (equipement.getIdEquipement() != null) {
-            throw new IllegalArgumentException(
-                "Un nouvel équipement ne doit pas avoir d'identifiant"
-            );
+    @Transactional
+    public EquipementDto add(EquipementDto dto) {
+        Equipement equipement = new Equipement();
+        DtoMapper.copyFields(dto, equipement);
+        return DtoMapper.toDto(equipementRepository.save(equipement));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<EquipementDto> getAll() {
+        return equipementRepository.findAll().stream()
+                .map(DtoMapper::toDto)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public EquipementDto getById(Long id) {
+        return DtoMapper.toDto(findEquipement(id));
+    }
+
+    @Override
+    @Transactional
+    public EquipementDto update(EquipementDto dto) {
+        if (dto.getIdEquipement() == null) {
+            throw new IllegalArgumentException("idEquipement est obligatoire pour la mise Ã  jour");
         }
-        if (equipement.getLibelle() == null || equipement.getLibelle().isBlank()) {
-            throw new IllegalArgumentException(
-                "Le libellé de l'équipement est obligatoire"
-            );
-        }
-        return equipementRepository.save(equipement);
+        Equipement existing = findEquipement(dto.getIdEquipement());
+        DtoMapper.copyFields(dto, existing);
+        return DtoMapper.toDto(equipementRepository.save(existing));
     }
 
     @Override
-    public Equipement findById(Long id) {
-        return equipementRepository.findById(id)
-            .orElseThrow(() -> new ResourceNotFoundException("Equipement", id));
-    }
-
-    @Override
-    public List<Equipement> findAll() {
-        return equipementRepository.findAll();
-    }
-
-    @Override
-    public Equipement update(Long id, Equipement equipement) {
-        Equipement existant = findById(id);
-
-        if (equipement.getLibelle() == null || equipement.getLibelle().isBlank()) {
-            throw new IllegalArgumentException(
-                "Le libellé de l'équipement est obligatoire"
-            );
-        }
-
-        existant.setLibelle(equipement.getLibelle());
-
-        return equipementRepository.save(existant);
-    }
-
-    @Override
-    public void deleteById(Long id) {
+    @Transactional
+    public void delete(Long id) {
         if (!equipementRepository.existsById(id)) {
             throw new ResourceNotFoundException("Equipement", id);
         }
         equipementRepository.deleteById(id);
+    }
+
+    private Equipement findEquipement(Long id) {
+        return equipementRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Equipement", id));
     }
 }

@@ -2,41 +2,30 @@ package tn.esprit.autoloc.domain;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
-import lombok.*;
-import java.io.Serializable;
-import java.util.ArrayList;
-import java.util.List;
+import java.time.LocalDate;
+import java.util.HashSet;
+import java.util.Set;
+import lombok.Getter;
+import lombok.Setter;
 
 @Entity
 @Getter
 @Setter
-@NoArgsConstructor
-@AllArgsConstructor
-@Builder
-public class Client implements Serializable {
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+public class Client {
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long idClient;
-
     private String nom;
     private String prenom;
     private String email;
+    private String telephone;
     private String numPermis;
+    private LocalDate dateInscription;
 
-    /**
-     * Côté INVERSE de la relation Client <-> Reservation (bidirectionnelle).
-     * mappedBy = "client" correspond exactement au champ dans Reservation.
-     * CascadeType.PERSIST : persister un Client persiste ses Reservations.
-     * Pas de CascadeType.REMOVE : les reservations ne sont pas supprimées avec le client.
-     * FetchType.LAZY : les reservations ne sont chargées que si on y accède.
-     */
     @JsonIgnore
-    @OneToMany(
-        mappedBy = "client",
-        fetch = FetchType.LAZY,
-        cascade = CascadeType.PERSIST
-    )
-    @Builder.Default
-    private List<Reservation> reservations = new ArrayList<>();
+    @OneToMany(mappedBy = "client")
+    private Set<Reservation> reservations = new HashSet<>();
+
+    public Client() {}
+
+    public void addReservation(Reservation r) { reservations.add(r); r.setClient(this); }
 }

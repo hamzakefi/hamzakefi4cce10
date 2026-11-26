@@ -1,77 +1,57 @@
 package tn.esprit.autoloc.web.controller;
 
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
-import io.swagger.v3.oas.annotations.tags.Tag;
+import tn.esprit.autoloc.service.IEmployeService;
+import tn.esprit.autoloc.web.dto.EmployeDto;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-import tn.esprit.autoloc.domain.Employe;
-import tn.esprit.autoloc.service.IEmployeService;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
-
-@Tag(name = "Employés", description = "Gestion des employés des agences")
 @RestController
-@RequiredArgsConstructor
 @RequestMapping("/api/employes")
+@RequiredArgsConstructor
 public class EmployeController {
 
     private final IEmployeService employeService;
 
-    @Operation(summary = "Lister tous les employés")
-    @ApiResponse(responseCode = "200", description = "Liste des employés retournée avec succès")
-    @GetMapping
-    public ResponseEntity<List<Employe>> getAll() {
-        return ResponseEntity.ok(employeService.findAll());
-    }
-
-    @Operation(summary = "Consulter un employé par identifiant")
-    @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Employé trouvé"),
-        @ApiResponse(responseCode = "404", description = "Employé introuvable")
-    })
-    @GetMapping("/{id}")
-    public ResponseEntity<Employe> getById(
-            @Parameter(description = "Identifiant de l'employé") @PathVariable Long id) {
-        return ResponseEntity.ok(employeService.findById(id));
-    }
-
-    @Operation(summary = "Créer un nouvel employé")
-    @ApiResponses({
-        @ApiResponse(responseCode = "201", description = "Employé créé avec succès"),
-        @ApiResponse(responseCode = "400", description = "Données invalides (identifiant fourni ou champ obligatoire manquant)")
-    })
     @PostMapping
-    public ResponseEntity<Employe> create(@RequestBody Employe employe) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(employeService.create(employe));
+    @ResponseStatus(HttpStatus.CREATED)
+    public EmployeDto add(@RequestBody EmployeDto employe) {
+        return employeService.add(employe);
     }
 
-    @Operation(summary = "Modifier un employé existant")
-    @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Employé mis à jour avec succès"),
-        @ApiResponse(responseCode = "400", description = "Données invalides"),
-        @ApiResponse(responseCode = "404", description = "Employé introuvable")
-    })
+    @GetMapping
+    public List<EmployeDto> getAll() {
+        return employeService.getAll();
+    }
+
+    @GetMapping("/{id}")
+    public EmployeDto getById(@PathVariable Long id) {
+        return employeService.getById(id);
+    }
+
+    @PutMapping
+    public EmployeDto update(@RequestBody EmployeDto employe) {
+        return employeService.update(employe);
+    }
+
     @PutMapping("/{id}")
-    public ResponseEntity<Employe> update(
-            @Parameter(description = "Identifiant de l'employé") @PathVariable Long id,
-            @RequestBody Employe employe) {
-        return ResponseEntity.ok(employeService.update(id, employe));
+    public EmployeDto updateById(@PathVariable Long id, @RequestBody EmployeDto employe) {
+        employe.setIdEmploye(id);
+        return employeService.update(employe);
     }
 
-    @Operation(summary = "Supprimer un employé par identifiant")
-    @ApiResponses({
-        @ApiResponse(responseCode = "204", description = "Employé supprimé avec succès"),
-        @ApiResponse(responseCode = "404", description = "Employé introuvable")
-    })
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(
-            @Parameter(description = "Identifiant de l'employé") @PathVariable Long id) {
-        employeService.deleteById(id);
-        return ResponseEntity.noContent().build();
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable Long id) {
+        employeService.delete(id);
     }
 }
